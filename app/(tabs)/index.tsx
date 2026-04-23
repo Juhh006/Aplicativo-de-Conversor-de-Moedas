@@ -1,98 +1,208 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  TextInput,
+  Button,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  Image
+} from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+type Currency = 'BRL' | 'USD' | 'EUR' | 'GBP';
 
-export default function HomeScreen() {
+type HistoryItem = {
+  id: string;
+  text: string;
+};
+
+const rates: Record<Currency, number> = {
+  BRL: 1,
+  USD: 5.0,
+  EUR: 5.5,
+  GBP: 6.3
+};
+
+const currencySymbols: Record<Currency, string> = {
+  BRL: 'pt-BR',
+  USD: 'en-US',
+  EUR: 'de-DE',
+  GBP: 'en-GB'
+};
+
+const currencyImages: Record<Currency, string> = {
+  BRL: 'https://flagcdn.com/w80/br.png',
+  USD: 'https://flagcdn.com/w80/us.png',
+  EUR: 'https://flagcdn.com/w80/eu.png',
+  GBP: 'https://flagcdn.com/w80/gb.png'
+};
+
+export default function Index() {
+  const [value, setValue] = useState<string>('');
+  const [fromCurrency, setFromCurrency] = useState<Currency>('BRL');
+  const [toCurrency, setToCurrency] = useState<Currency>('USD');
+  const [result, setResult] = useState<string | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+
+  const convert = () => {
+    const numericValue = parseFloat(value);
+
+    if (!value || isNaN(numericValue)) {
+      alert('Digite um valor válido');
+      return;
+    }
+
+    if (fromCurrency === toCurrency) {
+      alert('Moedas iguais');
+      return;
+    }
+
+    const valueInBRL = numericValue * rates[fromCurrency];
+    const converted = valueInBRL / rates[toCurrency];
+
+    const formatted = new Intl.NumberFormat(currencySymbols[toCurrency], {
+      style: 'currency',
+      currency: toCurrency
+    }).format(converted);
+
+    setResult(formatted);
+
+    const newHistory: HistoryItem = {
+      id: Date.now().toString(),
+      text: `${numericValue} ${fromCurrency} → ${formatted}`
+    };
+
+    setHistory((prev) => [newHistory, ...prev]);
+  };
+
+  const reset = () => {
+    setValue('');
+    setResult(null);
+    setHistory([]);
+  };
+
+  const swap = () => {
+    setFromCurrency(toCurrency);
+    setToCurrency(fromCurrency);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <View style={styles.container}>
+      <Text style={styles.title}>Conversor de Moedas</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <TextInput
+        style={styles.input}
+        keyboardType="numeric"
+        placeholder="Digite o valor"
+        value={value}
+        onChangeText={setValue}
+      />
+
+      <View style={styles.row}>
+        <View style={styles.pickerContainer}>
+          <Image source={{ uri: currencyImages[fromCurrency] }} style={styles.image} />
+          <Picker
+            selectedValue={fromCurrency}
+            onValueChange={(itemValue) => setFromCurrency(itemValue as Currency)}
+          >
+            <Picker.Item label="BRL" value="BRL" />
+            <Picker.Item label="USD" value="USD" />
+            <Picker.Item label="EUR" value="EUR" />
+            <Picker.Item label="GBP" value="GBP" />
+          </Picker>
+        </View>
+
+        <TouchableOpacity onPress={swap} style={styles.swapBtn}>
+          <Text style={{ color: '#fff' }}>⇄</Text>
+        </TouchableOpacity>
+
+        <View style={styles.pickerContainer}>
+          <Image source={{ uri: currencyImages[toCurrency] }} style={styles.image} />
+          <Picker
+            selectedValue={toCurrency}
+            onValueChange={(itemValue) => setToCurrency(itemValue as Currency)}
+          >
+            <Picker.Item label="BRL" value="BRL" />
+            <Picker.Item label="USD" value="USD" />
+            <Picker.Item label="EUR" value="EUR" />
+            <Picker.Item label="GBP" value="GBP" />
+          </Picker>
+        </View>
+      </View>
+
+      <Button title="Converter" onPress={convert} />
+      <Button title="Resetar" onPress={reset} color="red" />
+
+      {result && <Text style={styles.result}>{result}</Text>}
+
+      <Text style={styles.subtitle}>Histórico</Text>
+
+      <FlatList
+        data={history}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <Text style={styles.history}>{item.text}</Text>
+        )}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    padding: 20,
+    backgroundColor: '#121212'
+  },
+  title: {
+    fontSize: 24,
+    color: '#fff',
+    marginBottom: 20,
+    textAlign: 'center'
+  },
+  input: {
+    backgroundColor: '#fff',
+    padding: 10,
+    borderRadius: 8,
+    marginBottom: 20
+  },
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between'
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  pickerContainer: {
+    flex: 1,
+    backgroundColor: '#fff',
+    margin: 5,
+    borderRadius: 8
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  image: {
+    width: 40,
+    height: 30,
+    alignSelf: 'center',
+    marginTop: 5
   },
+  swapBtn: {
+    backgroundColor: '#6200ea',
+    padding: 10,
+    borderRadius: 50
+  },
+  result: {
+    color: '#0f0',
+    fontSize: 22,
+    marginTop: 20,
+    textAlign: 'center'
+  },
+  subtitle: {
+    color: '#fff',
+    marginTop: 20,
+    fontSize: 18
+  },
+  history: {
+    color: '#ccc',
+    marginTop: 5
+  }
 });
